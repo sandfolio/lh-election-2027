@@ -2270,6 +2270,49 @@ h1,h2,h3,.section-title,.stat b,.snapshot-grid .stat b,.party-seat-count,.seat-s
 .vote-tracker-legend strong{color:var(--ink-900)}
 /* party logo before party name */
 /* seat page: rating (left) + vote (right) */
+/* rating dialog stepper */
+dialog.center:has([data-rating-form])[open]{position:fixed!important;inset:0!important;margin:auto!important;width:min(640px,calc(100% - 32px))!important;height:fit-content!important;max-height:calc(100dvh - 32px)!important;padding:28px 32px!important;border:0!important;border-radius:20px!important;box-shadow:0 24px 64px rgba(15,26,46,.22)!important}
+dialog.center:has([data-rating-form]) .dialoghead{align-items:center}
+dialog.center:has([data-rating-form]) .dialoghead h2{font-size:22px;margin:0}
+dialog.center:has([data-rating-form]) .rating-close{width:40px;height:40px;border-radius:50%;border:0;background:var(--surface-raised,#F3F3F1);display:grid;place-items:center;color:var(--ink-900);padding:0}
+dialog.center:has([data-rating-form]) .rating-close:hover{background:var(--line)}
+dialog.center:has([data-rating-form]) .dialog-body{display:block!important;margin-top:20px!important}
+dialog .rating-map{display:none!important}
+dialog.center:has([data-rating-form]) [data-rating-questions],dialog.center:has([data-rating-form]) .rating-question{border:0!important;padding:0!important;margin:0!important;background:none!important;box-shadow:none!important;min-width:0}
+.rq-stars .rq-star{border:0!important;background:none!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;font-size:inherit!important;outline:none}
+.rq-card{min-width:0}
+.rq-progress{display:grid;gap:10px;margin:0 0 20px}
+.rq-progress-text{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.rq-progress-text strong{font-size:16px;color:var(--khabar-600)}
+.rq-progress-text span{font-size:14px;color:var(--ink-500)}
+.rq-segments{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.rq-segments span{height:6px;border-radius:3px;background:var(--line)}
+.rq-segments span.is-done{background:var(--khabar-600)}
+.rq-card{border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:18px}
+.rq-head{display:flex;align-items:center;gap:14px}
+.rq-icon{width:44px;height:44px;border-radius:10px;background:var(--khabar-50,#FFEBEE);color:var(--khabar-600);display:grid;place-items:center}
+.rq-icon svg{width:22px;height:22px}
+.rq-label{font-size:14px;font-weight:700;color:var(--khabar-600);letter-spacing:.02em}
+.rq-card h3{font-size:22px;line-height:1.4;margin:0}
+.rq-stars{display:grid!important;grid-template-columns:repeat(5,1fr);gap:8px;border:0!important}
+.rq-star{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.rq-star-box{width:56px;height:56px;border-radius:12px;border:1.5px solid var(--line-strong,#C9C9C9);display:grid;place-items:center;color:transparent;background:var(--card);transition:background .15s,border-color .15s,transform .1s}
+.rq-star-box svg path{stroke:var(--ink-500)}
+.rq-star:hover .rq-star-box{border-color:#D4A04A}
+.rq-star:active .rq-star-box{transform:scale(.95)}
+.rq-star.is-filled .rq-star-box{background:#FDF0D9;border-color:#D4A04A;color:#D4A04A}
+.rq-star.is-filled .rq-star-box svg path{stroke:#D4A04A}
+.rq-star:focus-visible .rq-star-box{outline:2px solid var(--khabar-600);outline-offset:2px}
+.rq-star-label{font-size:14px;color:var(--ink-700)}
+.rq-hint{margin:0!important;padding:12px 16px;background:var(--surface-raised,#F3F3F1);border-radius:8px;font-size:15px;color:var(--ink-700)}
+.rq-actions{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+.rq-actions button{min-width:150px;height:44px;border-radius:8px;font-size:16px;font-weight:600}
+.rq-actions .secondary{background:var(--card);border:1.5px solid var(--ink-900);color:var(--ink-900)}
+.rq-actions .primary:disabled{background:var(--line)!important;border-color:var(--line)!important;color:var(--ink-500)!important;cursor:not-allowed}
+dialog.center:has([data-rating-form]) .public-feedback-form{border:1px solid var(--line);border-radius:14px;padding:24px}
+dialog.center:has([data-rating-form]) .public-feedback-form input{border-radius:8px}
+dialog.center:has([data-rating-form]) .public-feedback-actions .primary{border-radius:8px;min-width:150px;height:44px}
+@media(max-width:560px){dialog.center:has([data-rating-form])[open]{padding:20px 16px!important;border-radius:16px!important}.rq-card{padding:16px}.rq-star-box{width:48px;height:48px}.rq-star-label{font-size:11px;white-space:nowrap}.rq-stars{gap:4px!important}.rq-actions button{min-width:0;flex:1}.rq-card h3{font-size:19px}}
 .seat-comments-inline{margin-top:20px}
 .entity-link{color:inherit!important;text-decoration:none!important;font:inherit}
 .entity-link:hover,.entity-link:focus-visible{color:var(--khabar-600,#B71C1C)!important;text-decoration:underline!important;text-underline-offset:3px}
@@ -3397,9 +3440,10 @@ function openConstituencyResponse(state,seat,trigger,isFeedback=false){
   ${isFeedback?'':`<figure class="rating-map">${miniMap(state,seat)}
    <figcaption class="small muted">${esc(state.name)} · योजनाबद्ध नक्शा</figcaption>
   </figure>
-  <div class="rating-progress">
-   <span data-rating-progress></span>
-   <progress aria-label="बुनियादी सुविधाओं की रेटिंग के पूरे हुए सवाल" data-rating-progress-bar max="${ratingQuestions.length}" value="0"></progress>
+  <div class="rating-progress rq-progress">
+   <div class="rq-progress-text" data-rating-progress></div>
+   <progress class="sr" aria-label="बुनियादी सुविधाओं की रेटिंग के पूरे हुए सवाल" data-rating-progress-bar max="${ratingQuestions.length}" value="0"></progress>
+   <div class="rq-segments" data-rating-segments aria-hidden="true"></div>
   </div>
   <div class="public-feedback-form" data-rating-questions>
    <div class="rating-question" data-rating-question></div>
@@ -3442,6 +3486,7 @@ function openConstituencyResponse(state,seat,trigger,isFeedback=false){
  const question=questions?.querySelector('[data-rating-question]');
  const progress=dialog.querySelector('[data-rating-progress]');
  const progressBar=dialog.querySelector('[data-rating-progress-bar]');
+ const segs=dialog.querySelector('[data-rating-segments]');
  const form=dialog.querySelector('[data-rating-form]');
  const phoneForm=dialog.querySelector('[data-rating-phone]');
  const otpForm=dialog.querySelector('[data-rating-otp]');
@@ -3465,23 +3510,41 @@ function openConstituencyResponse(state,seat,trigger,isFeedback=false){
   step.querySelector('h3').focus();
  }
 
+ const rqStar='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+ function setProgress(done){
+  const total=ratingQuestions.length;
+  progress.innerHTML=done?`<strong>सभी ${total} सवालों के जवाब दिए गए</strong><span>आखिरी चरण</span>`:`<strong>सवाल ${index+1} / ${total}</strong><span>${total-index} बाकी</span>`;
+  if(segs)segs.innerHTML=ratingQuestions.map((_,i)=>`<span class="${done||i<=index?'is-done':''}"></span>`).join('');
+ }
  function showQuestion(){
   const selected=ratings[index];
-  progress.textContent=`सवाल ${index+1} / ${ratingQuestions.length}`;
-  question.innerHTML=`<div class="rating-question-icon">${opinionIcon(index)}</div>
-   <h3 id="rating-issue" tabindex="-1">${esc(ratingQuestions[index])}</h3>
-   <div class="rating-stars" role="group" aria-labelledby="rating-issue">${ratingChoices.map((choice,i)=>{
-    const value=i+1;
-    const filled=value<=selected;
-    return `<button type="button" data-rating-star="${value}" class="${filled?'is-filled':''}"
-     aria-label="${value} स्टार · ${choice}" aria-pressed="${value===selected}"><span aria-hidden="true">${filled?'★':'☆'}</span></button>`;
-   }).join('')}</div>`;
+  setProgress(false);
+  question.innerHTML=`<div class="rq-card">
+    <div class="rq-head"><span class="rq-icon">${opinionIcon(index)}</span><span class="rq-label">${esc(issueNames[index])}</span></div>
+    <h3 id="rating-issue" tabindex="-1">${esc(ratingQuestions[index])}</h3>
+    <div class="rating-stars rq-stars" role="group" aria-labelledby="rating-issue">${ratingChoices.map((choice,i)=>{
+     const value=i+1, filled=value<=selected;
+     return `<button type="button" data-rating-star="${value}" class="rq-star${filled?' is-filled':''}" aria-label="${value} स्टार · ${choice}" aria-pressed="${value===selected}"><span class="rq-star-box" aria-hidden="true">${rqStar}</span><span class="rq-star-label">${choice}</span></button>`;
+    }).join('')}</div>
+    <p class="rq-hint">रेटिंग देने के लिए स्टार पर टैप करें। 1 यानी बहुत खराब, 5 यानी बहुत अच्छा।</p>
+   </div>
+   <div class="rq-actions"><button type="button" class="secondary" data-rating-back>${index===0?'रद्द करें':'पीछे'}</button><button type="button" class="primary" data-rating-next${selected?'':' disabled'}>${index+1===ratingQuestions.length?'आगे बढ़ें':'अगला'}</button></div>`;
   showStep(questions);
  }
 
  question?.addEventListener('click',event=>{
+  if(questions.hidden)return;
+  if(event.target.closest('[data-rating-back]')){
+   if(index===0){dialog.close();return;}
+   index-=1;showQuestion();return;
+  }
+  if(event.target.closest('[data-rating-next]')){
+   if(!ratings[index])return;
+   if(index+1===ratingQuestions.length){setProgress(true);showStep(form);return;}
+   index+=1;showQuestion();return;
+  }
   const star=event.target.closest('[data-rating-star]');
-  if(!star||questions.hidden)return;
+  if(!star)return;
   const selected=Number(star.dataset.ratingStar);
   ratings[index]=selected;
   progressBar.value=index+1;
@@ -3489,19 +3552,8 @@ function openConstituencyResponse(state,seat,trigger,isFeedback=false){
    const filled=Number(button.dataset.ratingStar)<=selected;
    button.classList.toggle('is-filled',filled);
    button.setAttribute('aria-pressed',String(button===star));
-   button.querySelector('span').textContent=filled?'★':'☆';
   });
-  clearTimeout(advanceTimer);
-  advanceTimer=setTimeout(()=>{
-   if(!dialog.open||!question.isConnected)return;
-   if(index+1===ratingQuestions.length){
-    progress.textContent=`सभी ${ratingQuestions.length} सवालों के जवाब दिए गए`;
-    showStep(form);
-    return;
-   }
-   index+=1;
-   showQuestion();
-  },450);
+  question.querySelector('[data-rating-next]').disabled=false;
  });
 
  function saveResponse(){
