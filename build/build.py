@@ -409,7 +409,7 @@ function opinionRatings(state){
   const [l,t]=ratingBand(issue.value);
   return `<li class="rating-card tone-${t}">
    <span class="rating-card-icon">${opinionIcon(issue.index)}</span>
-   <div class="rating-card-body"><h4>${esc(issue.name)}</h4><p>${issue.pct}% ने 4 या 5 दिया</p><span class="rating-badge">${l}</span></div>
+   <div class="rating-card-body"><h4>${esc(issue.name)}</h4><span class="rating-badge">${l}</span></div>
    <div class="rating-ring-wrap" role="img" aria-label="${esc(issue.name)}: 5 में से ${issue.value.toFixed(1)}, ${l}">${ratingRing(issue.value)}</div>
   </li>`;
  }).join('');
@@ -592,6 +592,17 @@ js = js[:ms_a] + r"""function seatPartyTile(party){
  if(electionPartyColors[party.short])return partyLogo(party);
  return `<span class="seat-party-tile" style="background:${party.color||'#E5E7EB'};color:${party.accent||'#0F1A2E'}" aria-hidden="true">${esc(party.short)}</span>`;
 }
+function seatVoteTracker(data,year){
+ const colorOf=p=>electionPartyColors[p?.short]||'#374151';
+ const w=Number(data.incumbentShare), ru=Number(data.runnerShare), rest=Math.max(0,100-w-ru);
+ return `<div class="vote-tracker my-seat-vote-tracker" role="img" aria-label="${year} वोट शेयर: ${esc(data.incumbent.party.short)} ${w}%, ${esc(data.runnerUp.party.short)} ${ru}%, अन्य ${rest.toFixed(1)}%">
+  <div class="vote-tracker-bar" aria-hidden="true"><span style="width:${w}%;background:${colorOf(data.incumbent.party)}"></span><span style="width:${ru}%;background:${colorOf(data.runnerUp.party)}"></span></div>
+  <ul class="vote-tracker-legend" aria-hidden="true">
+   <li><i style="background:${colorOf(data.incumbent.party)}"></i>${esc(data.incumbent.party.short)} <strong>${w}%</strong></li>
+   <li><i style="background:${colorOf(data.runnerUp.party)}"></i>${esc(data.runnerUp.party.short)} <strong>${ru}%</strong></li>
+   <li><i class="is-rest"></i>अन्य <strong>${rest.toFixed(1)}%</strong></li>
+  </ul></div>`;
+}
 function mySeatDashboard({key,state,seat}){
  const hasProfile=seat.index!=null;
  const sample=hasProfile?constituencySample(state,seat):null;
@@ -628,6 +639,8 @@ function mySeatDashboard({key,state,seat}){
    <span class="poll-row-bar" aria-hidden="true"><span style="width:${share.toFixed(2)}%;background:${electionPartyColors[party.short]||'#9CA3AF'}"></span></span><strong>${share.toFixed(1)}%</strong></li>`;}).join('');
  return `<div class="panel my-seat-panel" id="my-seat-details" role="tabpanel" aria-labelledby="my-seat-tab-${key.replace('/','-')}" tabindex="0">
   ${stats}
+  ${sample?seatVoteTracker(sample,'2022'):''}
+  ${hasProfile?`<div class="my-seat-date">${seatDateCallout(state,seat)}</div>`:''}
   <div class="my-seat-grid">
    <div class="my-seat-card"><h4>प्रमुख उम्मीदवार</h4>
     <p class="muted">${isCurrent()?'उदाहरण के लिए उम्मीदवार सूची':'उम्मीदवारों की आधिकारिक सूची का इंतजार है। नीचे नमूना प्रोफाइल हैं।'}</p>
@@ -642,7 +655,7 @@ function mySeatDashboard({key,state,seat}){
   </div>
   ${hasProfile?`<div class="my-seat-cta">
    <div><strong>${esc(seat.name)} में सड़क, पानी, बिजली का क्या हाल है?</strong><span>${hasRatings?'आप इस सीट को रेटिंग दे चुके हैं। चाहें तो बदल सकते हैं।':'6 मुद्दों पर 1 से 5 के बीच रेटिंग दें'} · ${esc(state.name)} में आप किसे वोट देंगे, पोल में बताएं</span></div>
-   <div class="my-seat-cta-actions">${ratingButton(state,seat,hasRatings?'रेटिंग बदलें →':'अपनी सीट को रेटिंग दें →','primary')}<a class="secondary my-seat-poll-cta" href="${href(state,'','',{section:'party-poll'})}" data-jump="party-poll">${partyPollVote(state,partyPollOptions(state))?'पोल नतीजे देखें':'पोल में वोट दें'}</a></div>
+   <div class="my-seat-cta-actions">${ratingButton(state,seat,hasRatings?'रेटिंग बदलें →':'अपनी सीट को रेटिंग दें →','primary')}<a class="secondary my-seat-poll-cta" href="${href(state,'','',{section:'party-poll'})}" data-jump="party-poll">${partyPollVote(state,partyPollOptions(state))?'पोल नतीजे देखें':'पोल में वोट दें'}</a><a class="secondary my-seat-view-cta" href="${href(state,'constituencies',seat.id)}">सीट देखें →</a></div>
   </div>`:''}
  </div>`;
 }
@@ -943,6 +956,384 @@ for en, hi in [
     if en not in js: missing.append('MAN3 ' + en[:50])
     js = js.replace(en, hi, 1)
 
+# ---- Constituency landing page (rebuilt from home components) ----
+_pc_old = """ const cards=featured.map(p=>{
+   const [first,last]=p.name.split(/ (?=[^ ]+$)/);
+   return `<a class="panel candidate-card linked" href="${href(s,'candidates',p.id)}">"""
+_pc_new = """ const cards=featured.map(p=>candidateCard(s,p)).join('');
+ return `<div id="candidate-track" data-carousel class="candidate-track" tabindex="0" role="region" aria-label="चर्चित उम्मीदवारों की प्रोफाइल">${cards}</div>`;
+}
+function candidateCard(s,p){
+   const [first,last]=p.name.split(/ (?=[^ ]+$)/);
+   return `<a class="panel candidate-card linked" href="${href(s,'candidates',p.id)}">"""
+_pc_tail_old = """    ${cardViewMore}
+   </a>`;
+ }).join('');
+ return `<div id="candidate-track" data-carousel class="candidate-track" tabindex="0" role="region" aria-label="चर्चित उम्मीदवारों की प्रोफाइल">${cards}</div>`;
+}"""
+_pc_tail_new = """    ${cardViewMore}
+   </a>`;
+}"""
+for en, hi in [(_pc_old,_pc_new),(_pc_tail_old,_pc_tail_new)]:
+    if en not in js: missing.append('SEATPG cand ' + en[:30])
+    js = js.replace(en, hi, 1)
+
+# seat-scoped poll (on constituency pages)
+for en, hi in [
+ ("function partyPollKey(state){\n return 'ht-election-party-poll-2027:'+state.id;\n}",
+  "const pollSeat=()=>{const r=route();return r.page==='constituencies'?r.state?.data.find(x=>x.id===r.id)||null:null;};\nfunction partyPollKey(state){\n const seat=pollSeat();\n return 'ht-election-party-poll-2027:'+state.id+(seat?':'+seat.id:'');\n}"),
+ ("<h3 id=\"poll-question\" tabindex=\"-1\">${esc(state.name)} में आप किसे वोट देंगे?</h3>",
+  "<h3 id=\"poll-question\" tabindex=\"-1\">${esc(pollSeat()?.name||state.name)} में आप किसे वोट देंगे?</h3>"),
+ ("<p class=\"poll-note\" id=\"poll-storage-note\">हर राज्य के लिए एक वोट। इसी ब्राउज़र में सेव रहता है।</p>",
+  "<p class=\"poll-note\" id=\"poll-storage-note\">${pollSeat()?'हर सीट के लिए एक वोट':'हर राज्य के लिए एक वोट'}। इसी ब्राउज़र में सेव रहता है।</p>"),
+ (" const shares=samplePartyShares(state,options,vote);\n", " const shares=samplePartyShares(state,options,vote,pollSeat()?.number||0);\n"),
+ ("const url=new URL(href(r.state,'','',{section:section==='schedule-lookup'?'election-schedule':section}),location.href);",
+  "const url=new URL(section==='seat-date'?href(r.state,'constituencies',r.id):href(r.state,'','',{section:section==='schedule-lookup'?'election-schedule':section}),location.href);"),
+]:
+    if en not in js: missing.append('SEATPG poll ' + en[:40])
+    js = js.replace(en, hi, 1)
+
+_seat = r"""function seatStatsStrip(s,x){
+ const sample=constituencySample(s,x), mla=sample.incumbent, runner=sample.runnerUp;
+ const personStat=(label,person,share)=>`<div class="stat my-seat-person">${person?portrait(person):''}<div><span class="my-seat-stat-label">${label}</span><strong>${person?esc(person.name):'उपलब्ध नहीं'}</strong>${person?`<small>${esc(person.party.name)}</small><span class="my-seat-share">${share}%<small> वोट शेयर</small></span>`:''}</div></div>`;
+ const numStat=(value,label)=>`<div class="stat"><b>${value}</b><span>${label}</span></div>`;
+ return `<div class="my-seat-stats seat-page-stats">
+  ${personStat('विजेता · मौजूदा विधायक',mla,sample.incumbentShare)}
+  ${personStat('उपविजेता',runner,sample.runnerShare)}
+  ${numStat(sample.electors.toLocaleString('en-IN'),'कुल मतदाता')}
+  ${numStat(sample.stations.toLocaleString('en-IN'),'मतदान केंद्र')}
+  ${numStat(sample.turnout+'%','2022 मतदान प्रतिशत')}
+ </div>`;
+}
+function seatDateCallout(s,x){
+ const [date]=stateScheduleSamples[s.id].phases[x.phase-1];
+ const dateText=scheduleLookupDate.format(new Date(date+'T00:00:00Z'));
+ return `<div class="section-callout seat-date-callout">
+  <div class="section-callout-banner"><div>${icon('calendar')}<h3>${esc(x.name)} में मतदान कब है?</h3></div></div>
+  <div class="seat-date-row"><p><small>चरण ${x.phase} · नमूना कार्यक्रम</small><time datetime="${date}">${dateText}</time></p>
+   ${shareButton('seat-date',`${x.name} में मतदान: चरण ${x.phase}, ${dateText} (नमूना कार्यक्रम)`)}</div>
+ </div>`;
+}
+function seatRateCard(s,x){
+ const rated=validRatings(seatActivity(s,x).ballot);
+ return `<section class="panel rate-widget seat-rate-card" aria-labelledby="seat-rate-title">
+  <h3 id="seat-rate-title">${esc(x.name)} को रेटिंग दें</h3>
+  <p class="poll-sub">इन ${issueNames.length} मुद्दों पर अपनी सीट को 1 से 5 के बीच रेटिंग दें</p>
+  <div>${rateSeatStatus(s,x)}</div>
+  ${ratingButton(s,x,rated?'रेटिंग बदलें →':'रेटिंग दें →','primary rate-widget-cta')}
+  <p class="rate-hint">मोबाइल नंबर सत्यापित करने के बाद रेटिंग दर्ज होती है</p>
+ </section>`;
+}
+function renderCommunity(s,x){
+ const activity=seatActivity(s,x), ballot=validRatings(activity.ballot)?activity.ballot:null;
+ const ratings=constituencyRatingAverages(x,ballot), count=36+x.number%37+Number(Boolean(ballot));
+ const overall=ratings.reduce((a,b)=>a+b,0)/ratings.length, [label,tone]=ratingBand(overall);
+ const cards=ratings.map((v,index)=>{
+  const [l,t]=ratingBand(v), pct=Math.round(Math.min(92,Math.max(8,(v-2)*40)));
+  return `<li class="rating-card tone-${t}"><span class="rating-card-icon">${opinionIcon(index)}</span>
+   <div class="rating-card-body"><h4>${esc(issueNames[index])}</h4><span class="rating-badge">${l}</span></div>
+   <div class="rating-ring-wrap" role="img" aria-label="${esc(issueNames[index])}: 5 में से ${v.toFixed(1)}, ${l}">${ratingRing(v)}</div></li>`;
+ }).join('');
+ const open=window.__seatBreakupClosed!==x.id;
+ return `<section class="seat-rating-breakup-panel" id="seat-rating-breakup" aria-label="${esc(x.name)}: ${issueNames.length} मुद्दों की रेटिंग"${open?'':' hidden'}>
+   <ul class="rating-cards seat-rating-breakup">${cards}</ul>
+  </section>
+  <div class="seat-opinion-pair">
+  <section class="panel seat-rating-box tone-${tone}" aria-labelledby="seat-rating-title">
+   <h3 id="seat-rating-title">${esc(x.name)} की कुल रेटिंग</h3>
+   <button type="button" class="seat-rating-summary" data-seat-breakup-toggle="${esc(x.id)}" aria-expanded="${open}" aria-controls="seat-rating-breakup">
+     <div class="rating-gauge-wrap" role="img" aria-label="${esc(x.name)} की कुल रेटिंग 5 में से ${overall.toFixed(1)}, ${label}">${ratingGauge(overall)}
+      <p class="rating-overall-value" aria-hidden="true"><strong>${overall.toFixed(1)}</strong><span>/5</span></p></div>
+     <div class="seat-rating-meta"><span class="rating-badge">${label}</span>
+      <p><strong>${count}</strong> लोगों की राय पर आधारित${ballot?' · आपकी रेटिंग शामिल':''}</p>
+      <span class="seat-rating-toggle"><span class="when-closed">${issueNames.length} मुद्दों की रेटिंग देखें</span><span class="when-open">रेटिंग छिपाएं</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+     </div>
+   </button>
+   <div class="seat-rating-cta"><p class="rate-hint">मोबाइल नंबर सत्यापित करने के बाद रेटिंग दर्ज होती है</p>
+    <div class="cta-with-count">${ratingButton(s,x,validRatings(activity.ballot)?'रेटिंग बदलें':'रेटिंग दें','primary')}<span class="cta-count"><strong>${count}</strong> लोगों ने रेटिंग दी</span></div></div>
+  </section>
+  ${partyPollSection(s)}
+ </div>`;
+}
+if(!window.__seatBreakupBound){window.__seatBreakupBound=true;
+ document.addEventListener('click',e=>{const t=e.target.closest('[data-seat-breakup-toggle]');if(!t)return;
+  const panel=document.getElementById('seat-rating-breakup');if(!panel)return;
+  const open=panel.hidden;panel.hidden=!open;t.setAttribute('aria-expanded',String(open));
+  window.__seatBreakupClosed=open?null:t.dataset.seatBreakupToggle;
+  if(open)panel.scrollIntoView({behavior:'smooth',block:'start'});});}
+function renderSeatComments(s,x){
+ const activity=seatActivity(s,x);
+ const samples=[
+  {id:'sample-1',portrait:6,name:'राहुल वर्मा',body:'बेहतर बस कनेक्टिविटी और सुरक्षित क्रॉसिंग से रोज का सफर आसान होगा।',likes:14,dislikes:2},
+  {id:'sample-2',portrait:3,name:'सीमा यादव',body:'पानी की आपूर्ति और सड़क मरम्मत पर नियमित अपडेट मिलने चाहिए।',likes:9,dislikes:1},
+  {id:'sample-3',portrait:4,name:'अमित शुक्ला',body:'युवाओं के लिए रोजगार और स्किल सेंटर इस सीट का सबसे बड़ा मुद्दा है।',likes:21,dislikes:3},
+  {id:'sample-4',portrait:9,name:'प्रिया सिंह',body:'बारिश में कई गलियों में पानी भर जाता है। जल निकासी की स्थायी व्यवस्था होनी चाहिए।',likes:17,dislikes:1},
+  {id:'sample-5',portrait:8,name:'मोहम्मद आरिफ',body:'सरकारी अस्पताल में डॉक्टरों की कमी है। ओपीडी का समय बढ़ाया जाना चाहिए।',likes:12,dislikes:2},
+  {id:'sample-6',portrait:7,name:'सुनीता देवी',body:'महिलाओं की सुरक्षा के लिए बाजार और बस स्टैंड पर रोशनी और पुलिस गश्त बढ़े।',likes:26,dislikes:0},
+  {id:'sample-7',portrait:0,name:'विकास गुप्ता',body:'छोटे व्यापारियों के लिए पार्किंग और साफ-सफाई की बेहतर व्यवस्था जरूरी है।',likes:8,dislikes:1}
+ ];
+ const comments=[...(activity.comments||[]),...samples].slice(0,4);
+ const cards=comments.map((c,i)=>{
+  const mine=activity.reactions?.[c.id]||'';
+  const likes=(c.likes||0)+Number(mine==='पसंद'), dislikes=(c.dislikes||0)+Number(mine==='नापसंद');
+  return `<figure class="panel public-feedback-card reader-comment" id="comment-${esc(c.id)}">
+   <figcaption class="feedback-author">${c.portrait!=null?`<span class="candidate-portrait feedback-mugshot" style="background-position:${(c.portrait%4)*100/3}% ${Math.floor(c.portrait/4)*50}%" aria-hidden="true"></span>`:feedbackMugshot({id:'c-'+c.id,name:c.name},i)}<span><strong>${esc(c.name)}</strong><span>${esc(x.name)}</span></span></figcaption>
+   <blockquote>${esc(c.body)}</blockquote>
+   <div class="feedback-actions" role="group" aria-label="${esc(c.name)} की टिप्पणी पर प्रतिक्रिया">
+    <button type="button" class="feedback-reaction is-like" data-reaction="पसंद" data-comment-id="${esc(c.id)}" aria-pressed="${mine==='पसंद'}" aria-label="पसंद, ${likes}">${thumbUp}<span class="reaction-label">पसंद</span><span class="reaction-count">${likes}</span></button>
+    <button type="button" class="feedback-reaction is-dislike" data-reaction="नापसंद" data-comment-id="${esc(c.id)}" aria-pressed="${mine==='नापसंद'}" aria-label="नापसंद, ${dislikes}">${thumbDown}<span class="reaction-label">नापसंद</span><span class="reaction-count">${dislikes}</span></button>
+   </div>
+  </figure>`;
+ }).join('');
+ return `<div class="public-feedback-grid seat-feedback-row" role="region" aria-label="${esc(x.name)} पर पाठकों की राय" tabindex="0">${cards}</div>
+  <form class="section-callout comment-form seat-comment-form" data-constituency-comment>
+   <div class="section-callout-banner"><div>${icon('file')}<h3><label for="constituency-comment">${esc(x.name)} में क्या मायने रखता है? अपनी राय लिखें</label></h3></div></div>
+   <textarea id="constituency-comment" name="comment" maxlength="280" rows="3" required placeholder="${esc(x.name)} में सबसे अहम मुद्दा क्या है?"></textarea>
+   <div class="seat-comment-actions"><span class="rate-hint">अधिकतम 280 अक्षर · इसी ब्राउज़र में सेव</span><button class="primary" type="submit">टिप्पणी पोस्ट करें</button></div>
+  </form>`;
+}
+function refreshCommunity(s,x,selector,preserveDraft=true){
+ const box=main.querySelector('#community-content');
+ if(box)box.innerHTML=renderCommunity(s,x);
+ const cm=main.querySelector('#seat-comments-content');
+ if(cm){
+  const draft=preserveDraft?cm.querySelector('textarea')?.value||'':'';
+  cm.innerHTML=renderSeatComments(s,x);
+  const t=cm.querySelector('textarea'); if(t)t.value=draft;
+ }
+ const statusBox=main.querySelector('.seat-page-hero [data-seat-rate-cta]');
+ if(statusBox){const rated=validRatings(seatActivity(s,x).ballot);statusBox.outerHTML=ratingButton(s,x,rated?'रेटिंग बदलें':'सीट को रेटिंग दें','primary').replace('<button ','<button data-seat-rate-cta ');}
+ main.querySelector(selector)?.focus({preventScroll:true});
+}
+function seatHistory(s,x){
+ const years=assemblyYears(s).slice(0,5);
+ const nameFor=(seed)=>names[(seed)%names.length];
+ const rows=years.map((year,cycle)=>{
+  const d=constituencyPreviewSample(s,x,year);
+  const winName=d.incumbent.name||nameFor(x.number+cycle*5);
+  const runName=d.runnerUp.name||nameFor(x.number+cycle*5+3);
+  const cell=(n,p)=>`<span class="seat-hist-person">${seatPartyTile(p)}<span><strong>${esc(n)}</strong><small>${esc(p.name||p.short)}</small></span></span>`;
+  return [`<strong class="seat-hist-year">${year}</strong>`,cell(winName,d.incumbent.party),`<strong>${d.incumbentShare}%</strong>`,cell(runName,d.runnerUp.party),`${d.runnerShare}%`,`${d.turnout}%`];
+ });
+ return `<p class="count">उदाहरण के लिए नतीजे · उम्मीदवारों के नाम नमूना हैं</p>${dataTable(['वर्ष','विजेता','वोट शेयर','उपविजेता','वोट शेयर','मतदान प्रतिशत'],rows)}`;
+}
+function seatDetail(r,x){
+ const s=r.state, rated=validRatings(seatActivity(s,x).ballot);
+ const list=s.people.filter(p=>p.seat===x);
+ const hero=`<div class="seat-page-hero">
+  <p class="my-seat-context">सीट ${x.number} · ${esc(x.district)} जिला · ${esc(x.category)} · 2022 चुनाव · उदाहरण के आंकड़े</p>
+  ${seatStatsStrip(s,x)}
+  ${seatDateCallout(s,x)}
+ </div>`;
+ const head=header(s,x.name,`${s.name} विधानसभा सीट`,'विधानसभा सीट',false);
+ return head.slice(0,-12)+`<span class="seat-head-follow">${followButton(s,x)}</span></div></div>`+`<div class="pagecontent landing-page">${
+
+  hero+
+  section('जनता की आवाज',`<div id="community-content">${renderCommunity(s,x)}</div><div id="seat-comments-content" class="seat-comments-inline">${renderSeatComments(s,x)}</div>`,'','','community')+
+  adSlot+
+  section('पिछले 5 चुनाव नतीजे',seatHistory(s,x),'','','seat-history')+
+  section('चर्चित उम्मीदवार',popularCandidates(s),href(s,'candidates'),'सभी उम्मीदवार देखें','people',true,'candidate-track')+
+  adSlot+
+  stateNewsSection(s)+
+  videosSection(s)+
+  morePoliticsSection()
+ }</div>`;
+}
+"""
+_sd_a = js.index('function seatDetail(r,x){'); _sd_b = js.index('\n}\n', _sd_a) + 3
+js = js[:_sd_a] + _seat + js[_sd_b:]
+# remove the old renderCommunity + refreshCommunity (now redefined above; keep the first definitions out)
+for fn in ['function renderCommunity(s,x){', 'function refreshCommunity(s,x,selector,preserveDraft=true){']:
+    first = js.index(fn); second = js.find(fn, first + 10)
+    if second == -1: missing.append('SEATPG dup ' + fn); continue
+    # drop the FIRST (older) definition
+    end = js.index('\n}\n', first) + 3
+    js = js[:first] + js[end:]
+
+# ---- constituency page: no bottom quick links ----
+_fl = "   if(r.page)markup+=`<nav class=\"footlinks section\""
+if _fl not in js: missing.append('FOOTLINKS')
+js = js.replace(_fl, "   if(r.page&&!(r.page==='constituencies'&&r.id))markup+=`<nav class=\"footlinks section\"", 1)
+
+# ---- candidate + party landing pages: no tabs/search, no "other candidates" / "related news" ----
+js = js.replace("function infoPage(r,title,description,body,trail=title){",
+ "function detailPage(r,title,description,body,trail=title){\n return header(r.state,title,description,trail)+`<div class=\"pagecontent landing-page\">${body}</div>`;\n}\nfunction infoPage(r,title,description,body,trail=title){",1)
+for fn in ['function candidateDetail(r,p){','function partyDetail(r,p){']:
+    a = js.index(fn); b = js.index('\n}\n', a) + 3
+    blk = js[a:b].replace('return infoPage(', 'return detailPage(')
+    js = js[:a] + blk + js[b:]
+_rm = [
+ "+\n section('इस सीट के अन्य उम्मीदवार',isCurrent()?`<div class=\"cards\">${contestantList(s).filter(c=>c.id!==p.id&&c.seat===p.seat).map(c=>personCard(s,c)).join('')||empty('कोई अन्य नमूना उम्मीदवार नहीं','ज्यादा जानकारी के लिए सीट या नामांकन सूची देखें।')}</div>`:empty('उम्मीदवार सूची का इंतजार','सूची जारी होने के बाद उम्मीदवार यहां दिखेंगे।'),href(s,'constituencies',p.seat.id),'सीट देखें')",
+ "+\n section('संबंधित खबरें',newsModule(s)),'उम्मीदवार प्रोफाइल');",
+ "+\n    section('संबंधित खबरें',newsModule(s)),'दल प्रोफाइल');",
+ "+\n section('संबंधित खबरें',newsModule(s)),'दल प्रोफाइल');",
+]
+_rep = ["", ",'उम्मीदवार प्रोफाइल');", ",'दल प्रोफाइल');", ",'दल प्रोफाइल');"]
+for en, hi in zip(_rm,_rep):
+    if en not in js: missing.append('CPD ' + en[:50])
+    js = js.replace(en, hi, 1)
+
+# ---- Party landing page (home components) ----
+for en, hi in [
+ ("function constituencyCards(s){\n const cards=s.data.slice(0,8).map(seat=>{", "function constituencyCards(s,seats=s.data.slice(0,8),trackId='constituency-track'){\n const cards=seats.map(seat=>{"),
+ ("<div id=\"constituency-track\" data-carousel class=\"candidate-track constituency-track\"", "<div id=\"${trackId}\" data-carousel class=\"candidate-track constituency-track\""),
+]:
+    if en not in js: missing.append('PARTYPG ' + en[:40])
+    js = js.replace(en, hi, 1)
+_pd = r"""function partyManifesto(s,p){
+ const available=comparisonParties(s);
+ let idx=available.findIndex(x=>x.short===p.short); if(idx<0)idx=String(p.short||'').length;
+ const rows=[['प्रदेश की प्राथमिकताएं','priorities',manifestoPriorities[s.id]],...manifestoTopics.map(([topic,ic,...ex])=>[topic,ic,ex])];
+ return `<div class="manifesto-scroll" tabindex="0" role="region" aria-label="${esc(p.name)} के प्रमुख वादे">
+  <table class="manifesto-table party-manifesto-table"><caption class="sr">${esc(p.name)} के घोषणापत्र के प्रमुख वादे (उदाहरण)</caption>
+   <thead><tr><th scope="col">मुद्दा</th><th scope="col"><div>${partyLogo(p)}<span>${esc(p.name)} का वादा</span></div></th></tr></thead>
+   <tbody>${rows.map(([topic,ic,ex],i)=>`<tr><th scope="row"><div>${icon(ic)}<span>${esc(topic)}</span></div></th><td>${esc(ex[(idx+i)%ex.length])}</td></tr>`).join('')}</tbody>
+  </table></div>
+  <p class="count">डिजाइन समीक्षा के लिए उदाहरण · ये वादे काल्पनिक हैं</p>`;
+}
+function partyDetail(r,p){
+ const s=r.state;
+ const hist=historicalParties(s).find(h=>h.short===p.short)||null;
+ const numStat=(value,label)=>`<div class="stat"><b>${value}</b><span>${label}</span></div>`;
+ const stats=`<div class="my-seat-stats party-page-stats">
+   <div class="stat my-seat-person">${partyLogo(p)}<div><span class="my-seat-stat-label">${esc(p.short)}</span><strong>${esc(p.name)}</strong>${p.symbol?`<small>चुनाव चिह्न: ${esc(p.symbol)}</small>`:''}</div></div>
+   ${numStat(hist?hist.seats:'—','2022 में जीती सीटें')}
+   ${numStat(hist?hist.voteShare.toFixed(2)+'%':'—','2022 वोट शेयर')}
+   ${numStat(hist?hist.contested.toLocaleString('en-IN'):'—','लड़ी गई सीटें')}
+   ${numStat(esc(hist?.alliance||'—'),'गठबंधन')}
+  </div>`;
+ const cands=s.people.filter(c=>c.party.id===p.id||c.party.short===p.short);
+ const seen=new Set(), featured=[];
+ for(const c of cands){if(seen.has(c.id))continue;seen.add(c.id);featured.push(c);if(featured.length===8)break;}
+ const candTrack=featured.length?`<div id="party-candidate-track" data-carousel class="candidate-track" tabindex="0" role="region" aria-label="${esc(p.name)} के चर्चित उम्मीदवार">${featured.map(c=>candidateCard(s,c)).join('')}</div>`
+  :empty('इस दल के नमूना उम्मीदवार नहीं','उम्मीदवार सूची जारी होने पर यहां दिखेंगे।');
+ const seats=[...new Set(cands.map(c=>c.seat))];
+ const seatList=(seats.length?seats:s.data).slice(0,8);
+ return detailPage(r,p.name,`${s.name} विधानसभा चुनाव 2027 · दल प्रोफाइल`,
+  `<div class="seat-page-hero">${stats}</div>`+
+  section('घोषणापत्र',partyManifesto(s,p),href(s,'manifestos'),'सभी दलों की तुलना देखें','party-manifesto',true)+
+  section('चर्चित उम्मीदवार',candTrack,href(s,'candidates','',{party:p.id}),'सभी उम्मीदवार देखें','party-people',true,featured.length?'party-candidate-track':'')+
+  section('प्रमुख सीटें',constituencyCards(s,seatList,'party-seat-track'),href(s,'constituencies'),'सभी सीटें देखें','party-seats',true,'party-seat-track')+
+  adSlot+
+  section('पोल नतीजे',`<div class="opinion-pair opinion-pair-single">${partyPollSection(s)}</div>`,'','','party-poll-section')+
+  electionSchedule(r)+
+  adSlot+
+  stateNewsSection(s)+
+  videosSection(s)+
+  morePoliticsSection(),
+  'दल प्रोफाइल');
+}
+"""
+_pa = js.index('function partyDetail(r,p){'); _pb = js.index('\n}\n', _pa) + 3
+js = js[:_pa] + _pd + js[_pb:]
+js = js.replace("   if(r.page&&!(r.page==='constituencies'&&r.id))markup+=", "   if(r.page&&!((r.page==='constituencies'||r.page==='parties'||r.page==='candidates')&&r.id))markup+=", 1)
+
+# ---- home Public Speaks: same UI as constituency page (4 in a row + inline comment box) ----
+_ps_a = js.index('function publicSpeaksSection(state){'); _ps_b = js.index('\n}\n', _ps_a) + 3
+js = js[:_ps_a] + r"""function publicSpeaksSection(state){
+ return `<section class="section" id="public-speaks" aria-labelledby="public-speaks-title">
+  <div class="sectionhead"><h2 class="section-title" id="public-speaks-title">${sectionTitle('जनता की आवाज')}</h2></div>
+  <div class="public-feedback-grid seat-feedback-row" id="public-feedback-track" role="region" aria-label="पाठकों की राय" tabindex="0">
+   ${publicFeedbackCards(state)}
+  </div>
+  <form class="section-callout comment-form seat-comment-form" data-home-feedback>
+   <div class="section-callout-banner"><div>${icon('file')}<h3><label for="home-feedback-text">आपकी सीट पर क्या मायने रखता है? अपनी राय लिखें</label></h3></div></div>
+   <textarea id="home-feedback-text" name="feedback" maxlength="280" rows="3" required placeholder="आपके इलाके में सबसे अहम मुद्दा क्या है?"></textarea>
+   <div class="seat-comment-actions"><span class="rate-hint">अधिकतम 280 अक्षर · इसी ब्राउज़र में सेव</span><button class="primary" type="submit">टिप्पणी पोस्ट करें</button></div>
+  </form>
+ </section>`;
+}
+""" + js[_ps_b:]
+for en, hi in [
+ ("const publicFeedbackCardCount=5;", "const publicFeedbackCardCount=4;"),
+ (" if(e.target.matches('[data-constituency-comment]')){", """ if(e.target.matches('[data-home-feedback]')){
+   e.preventDefault();
+   const state=route().state, field=e.target.elements.feedback, text=String(field.value||'').trim();
+   if(!text){field.focus();live.textContent='पोस्ट करने से पहले टिप्पणी लिखें।';return;}
+   savePublicFeedback(state,{id:'pf-'+Date.now(),name:'आप',location:state.name,feedback:text,likes:0,dislikes:0});
+   const track=main.querySelector('#public-feedback-track');
+   if(track){track.innerHTML=publicFeedbackCards(state);track.scrollLeft=0;}
+   field.value='';
+   live.textContent='आपकी टिप्पणी पोस्ट हो गई।';
+   return;
+ }
+ if(e.target.matches('[data-constituency-comment]')){"""),
+]:
+    if en not in js: missing.append('HOMECM ' + en[:40])
+    js = js.replace(en, hi, 1)
+
+# ---- map seat view: one combined vote-share tracker under the title ----
+_tt = "return `${inDialog?'':`<div><div class=\"eyebrow\">सीट की झलक</div><h3>${esc(seat.name)}</h3></div>`}"
+if _tt not in js: missing.append('VSBAR')
+js = js.replace(_tt, r"""const colorOf=p=>electionPartyColors[p?.short]||'#374151';
+ const w=Number(data.incumbentShare), ru=Number(data.runnerShare), rest=Math.max(0,100-w-ru);
+ const voteBar=`<div class="vote-tracker" role="img" aria-label="${year} वोट शेयर: ${esc(data.incumbent.party.short)} ${w}%, ${esc(data.runnerUp.party.short)} ${ru}%, अन्य ${rest.toFixed(1)}%">
+  <div class="vote-tracker-bar" aria-hidden="true"><span style="width:${w}%;background:${colorOf(data.incumbent.party)}"></span><span style="width:${ru}%;background:${colorOf(data.runnerUp.party)}"></span></div>
+  <ul class="vote-tracker-legend" aria-hidden="true">
+   <li><i style="background:${colorOf(data.incumbent.party)}"></i>${esc(data.incumbent.party.short)} <strong>${w}%</strong></li>
+   <li><i style="background:${colorOf(data.runnerUp.party)}"></i>${esc(data.runnerUp.party.short)} <strong>${ru}%</strong></li>
+   <li><i class="is-rest"></i>अन्य <strong>${rest.toFixed(1)}%</strong></li>
+  </ul></div>`;
+ return `${inDialog?voteBar:`<div><div class="eyebrow">सीट की झलक</div><h3>${esc(seat.name)}</h3></div>${voteBar}`}""", 1)
+
+# ---- party logo before party name (seat preview, मेरी सीट, seat page stats) ----
+_pn1 = '<strong>${esc(person.name)}</strong><span>${esc(person.party.name)}</span>'
+if _pn1 not in js: missing.append('PLOGO 1')
+js = js.replace(_pn1, '<strong>${esc(person.name)}</strong><span class="party-with-logo">${seatPartyTile(person.party)}${esc(person.party.name)}</span>', 1)
+js = js.replace('<small>${esc(person.party.name)}</small>', '<small class="party-with-logo">${seatPartyTile(person.party)}${esc(person.party.name)}</small>')
+
+# ---- map seat view: phase + polling date ----
+_pdold = """ <p class="preview-date">2027 मतदान की तारीख <strong>${isScheduled()?dayFor(seat)+' · नमूना':'इंतजार'}</strong>${isScheduled()?` · चरण ${seat.phase}`:''}</p>"""
+if _pdold not in js: missing.append('PDATE')
+js = js.replace(_pdold, """ <div class="preview-date preview-poll">${icon('calendar')}<div><span class="preview-poll-label">2027 मतदान · चरण ${seat.phase}</span><strong><time datetime="${stateScheduleSamples[s.id].phases[seat.phase-1][0]}">${scheduleLookupDate.format(new Date(stateScheduleSamples[s.id].phases[seat.phase-1][0]+'T00:00:00Z'))}</time></strong><small>नमूना कार्यक्रम</small></div></div>""", 1)
+
+js = js.replace('''    <div class="poll-actions">
+     <button class="primary" type="submit">वोट दें</button>
+    </div>''','''    <div class="poll-actions cta-with-count">
+     <button class="primary" type="submit">वोट दें</button>
+     <span class="cta-count"><strong>${samplePartyShares(state,options,'',pollSeat()?.number||0).reduce((a,p)=>a+p.votes,0).toLocaleString('en-IN')}</strong> लोगों ने वोट दिया</span>
+    </div>''',1)
+
+# ---- rule: party / candidate / constituency names link to their landing pages ----
+js += r"""
+const entityLinkSkip='a,button,label,option,select,textarea,script,style,svg,h1,input,[data-no-entity-link],.poll-chip,.seat-picker,.breaking';
+let entityIndexCache=null;
+function entityIndex(s){
+ if(entityIndexCache&&entityIndexCache.id===s.id)return entityIndexCache.map;
+ const map=new Map();
+ const add=(k,url)=>{k=String(k||'').trim();if(k&&!map.has(k))map.set(k,url);};
+ [...historicalParties(s),...parties].forEach(p=>{add(p.name,href(s,'parties',p.id));});
+ [...historicalParties(s),...parties].forEach(p=>{add(p.short,href(s,'parties',p.id));});
+ s.data.forEach(x=>add(x.name,href(s,'constituencies',x.id)));
+ s.people.forEach(x=>add(x.name,href(s,'candidates',x.id)));
+ entityIndexCache={id:s.id,map};return map;
+}
+let entityLinking=false;
+function linkEntities(root){
+ const s=route().state; if(!s||!root)return;
+ const map=entityIndex(s), here=location.hash;
+ entityLinking=true;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+  const t=n.nodeValue.trim(); if(!t||!(map.has(t)||(t.includes(' · ')&&t.split(' · ').some(x=>map.has(x.trim())))))return NodeFilter.FILTER_REJECT;
+  const el=n.parentElement; if(!el||el.closest(entityLinkSkip))return NodeFilter.FILTER_REJECT;
+  return NodeFilter.FILTER_ACCEPT;}});
+ const hits=[];while(walker.nextNode())hits.push(walker.currentNode);
+ const mk=(txt,url)=>{const a=document.createElement('a');a.className='entity-link';a.href=url;a.textContent=txt;return a;};
+ hits.forEach(n=>{const t=n.nodeValue.trim();
+  if(map.has(t)){const url=map.get(t);if(here&&url===here)return;n.parentNode.replaceChild(mk(n.nodeValue,url),n);return;}
+  const frag=document.createDocumentFragment();
+  n.nodeValue.split(/( · )/).forEach(part=>{const k=part.trim(),url=map.get(k);
+   if(url&&url!==here){const lead=part.match(/^\s*/)[0],tail=part.match(/\s*$/)[0];if(lead)frag.append(lead);frag.append(mk(k,url));if(tail&&tail!==part)frag.append(tail);}
+   else frag.append(part);});
+  n.parentNode.replaceChild(frag,n);});
+ entityLinking=false;
+}
+let entityLinkQueued=false;
+new MutationObserver(()=>{if(entityLinking||entityLinkQueued)return;entityLinkQueued=true;
+ queueMicrotask(()=>{entityLinkQueued=false;linkEntities(main);});}).observe(main,{childList:true,subtree:true});
+linkEntities(main);
+"""
+
 # drop HT-only data no longer rendered
 js = re.sub(r"\nconst votingPhoto=\{.*?\n\};\n", "\nconst votingPhoto=null;\n", js, flags=re.S)
 js = re.sub(r"\nconst electionEditors=\[.*?\nfunction editorsSection\(\)\{.*?\n\}\n", "\n", js, flags=re.S)
@@ -1201,7 +1592,7 @@ h1,h2,h3,.section-title,.stat b,.snapshot-grid .stat b,.party-seat-count,.seat-s
 .feedback-reaction[aria-pressed="true"] svg{fill:currentColor;fill-opacity:.25}
 @media (max-width:560px){.feedback-reaction .reaction-label{display:none}}
 /* Janta ki rai: square cards */
-#janta-ki-rai :is(.rating-overall,.rating-card,.rating-card-icon,.opinion-pair > .panel,.poll-chip,.poll-row-bar,.poll-row-bar span,.state-sum-winner,select){border-radius:0}
+:is(#janta-ki-rai,#community) :is(.rating-overall,.rating-card,.rating-card-icon,.opinion-pair > .panel,.poll-chip,.poll-row-bar,.poll-row-bar span,.state-sum-winner,select){border-radius:0}
 /* map widget: ruling vs opposition */
 .state-sum-side{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ink-900);padding:12px 16px}
 .state-sum-side.is-opposition{border-left-color:var(--ink-300)}
@@ -1221,10 +1612,10 @@ h1,h2,h3,.section-title,.stat b,.snapshot-grid .stat b,.party-seat-count,.seat-s
 .opinion-panels{row-gap:0}
 .rating-report-grid{gap:1px;background:var(--line);border:1px solid var(--line)}
 .rating-cards{gap:1px;background:var(--line)}
-#janta-ki-rai :is(.rating-overall,.rating-card){border:0}
+:is(#janta-ki-rai,#community) :is(.rating-overall,.rating-card){border:0}
 .opinion-pair{gap:1px;background:var(--line);border:1px solid var(--line);border-top:0}
-#janta-ki-rai .opinion-pair > .panel{border:0}
-#janta-ki-rai .opinion-panels > .opinion-pair .opinion-panel{border-block-start:0}
+:is(#janta-ki-rai,#community) .opinion-pair > .panel{border:0}
+:is(#janta-ki-rai,#community) .opinion-panels > .opinion-pair .opinion-panel{border-block-start:0}
 /* map widget: square corners */
 .side,#main > #map .side,.side :is(.state-sum-side,.state-sum-rating,.state-sum-facts div,.state-sum-winner,.state-sum-bar,.preview-numbers > div,.preview-election,.preview-result){border-radius:0}
 /* My constituency: stats strip = top stats; joined cards */
@@ -1458,6 +1849,139 @@ h1,h2,h3,.section-title,.stat b,.snapshot-grid .stat b,.party-seat-count,.seat-s
 /* section titles: +4px */
 #main .section-title{font-size:clamp(26px,calc(2.4vw + 4px),32px)}
 #main .maptop .section-title{font-size:clamp(22px,calc(2vw + 4px),26px)}
+/* constituency landing page */
+.seat-page-hero{display:grid;gap:16px;padding:8px 0 20px}
+.seat-page-actions{display:flex;flex-wrap:wrap;gap:8px}
+.seat-page-actions > *{min-height:44px;display:inline-flex;align-items:center;padding:0 18px}
+.seat-page-stats{margin-top:0}
+.seat-date-callout{margin:0}
+.seat-date-row{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 12px 12px;flex-wrap:wrap}
+.seat-date-row p{text-align:right}
+.seat-date-row small{display:block;color:var(--ink-500);font-size:15px}
+.seat-date-row time{display:block;font-weight:700;font-size:18px;color:var(--ink-900)}
+.seat-date-row .share-row{margin:0}
+.seat-comment-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--card);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.seat-comment-grid .public-feedback-card{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:var(--card)}
+.feedback-reaction.is-like{background:var(--success-100);border-color:color-mix(in srgb,var(--success-600) 35%,var(--card));color:var(--success-600)}
+.feedback-reaction.is-dislike{background:var(--khabar-50);border-color:var(--khabar-100);color:var(--khabar-600)}
+.feedback-reaction.is-like[aria-pressed="true"]{background:var(--success-600);border-color:var(--success-600);color:var(--card)}
+.feedback-reaction.is-dislike[aria-pressed="true"]{background:var(--khabar-600);border-color:var(--khabar-600);color:var(--card)}
+.seat-comment-form{display:grid;gap:8px;margin-top:16px;padding:16px;background:var(--surface-raised);border:1px solid var(--line)}
+.seat-comment-form label{font-weight:700;font-size:16px}
+.seat-comment-form textarea{width:100%;min-height:96px;padding:12px;border:1px solid var(--line-strong);border-radius:0;background:var(--card);font:inherit;font-size:15px}
+.seat-comment-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.seat-comment-actions .primary{min-height:44px;padding:0 20px}
+.seat-candidate-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:8px}
+.seat-candidate-grid .candidate-card{border:1px solid var(--line);border-radius:0;background:var(--card)}
+.seat-candidate-grid .candidate-card + .candidate-card{border-left:0}
+.seat-hist-person{display:flex;align-items:center;gap:8px}
+.seat-hist-person > span{display:grid}
+.seat-hist-person small{color:var(--ink-500);font-size:14px}
+.seat-hist-person .party-logo,.seat-hist-person .seat-party-tile{flex:0 0 32px;width:32px;height:32px;border:1px solid var(--line);border-radius:0;font-size:10px}
+.seat-hist-year{font-size:18px}
+@media (max-width:1100px){.seat-comment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.seat-comment-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.seat-candidate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* seat date callout: single compact row */
+.seat-date-callout{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:8px 12px}
+.seat-date-callout .section-callout-banner{padding:0;min-height:0}
+.seat-date-callout .section-callout-banner h3{margin:0}
+.seat-date-callout .seat-date-row{padding:0;gap:16px;flex-wrap:nowrap}
+.seat-date-callout .seat-date-row p{display:flex;align-items:baseline;gap:8px;white-space:nowrap;text-align:left}
+.seat-date-callout .seat-date-row small{display:inline}
+.seat-date-callout .seat-date-row time{display:inline}
+@media (max-width:640px){.seat-date-callout{gap:8px}.seat-date-callout .seat-date-row{width:100%;justify-content:space-between;flex-wrap:nowrap}.seat-date-callout .seat-date-row p{flex-direction:column;align-items:flex-start;gap:0;white-space:normal}.seat-date-callout .share-cta{padding:0 12px;white-space:nowrap}.seat-date-callout .seat-date-row time{font-size:16px}}
+/* seat comments = home Public Speaks strip */
+.seat-feedback-row{grid-auto-columns:25%}
+.seat-feedback-row .public-feedback-card{scroll-snap-align:start}
+@media (max-width:1000px){.seat-feedback-row{grid-auto-columns:calc(100% / 3)}}
+@media (max-width:650px){.seat-feedback-row{grid-auto-columns:min(84%,300px)}}
+.seat-comment-form.section-callout{display:grid;gap:12px;margin-top:16px;padding:12px 16px 16px;background:var(--surface-raised);border:1px solid var(--line)}
+.seat-comment-form .section-callout-banner{padding:0}
+.seat-comment-form .section-callout-banner h3,.seat-comment-form .section-callout-banner label{font-size:17px;font-weight:700;margin:0}
+/* seat page: follow in title line */
+.seat-head-follow{align-self:center}
+@media (max-width:650px){.seat-head-follow{align-self:flex-start}}
+.seat-head-follow .follow-button{min-height:44px;padding:0 20px;font-size:15px;font-weight:700}
+/* party landing page */
+.party-page-stats{grid-template-columns:minmax(0,1.8fr) repeat(4,minmax(0,1fr))}
+.party-page-stats .my-seat-person .party-logo{flex:0 0 64px;width:64px;height:64px;border-radius:var(--radius-full);border:2px solid var(--card);background:var(--card)}
+.party-page-stats .stat:nth-child(5) b{font-family:var(--font-devanagari);font-size:clamp(18px,1.8vw,22px)}
+.opinion-pair-single{grid-template-columns:minmax(0,1fr)!important}
+.party-manifesto-table th:first-child{width:32%}
+@media (max-width:1100px){.party-page-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.party-page-stats .my-seat-person{grid-column:1/-1}}
+/* combined vote-share tracker (seat preview) */
+.vote-tracker{display:grid;gap:8px}
+.vote-tracker-bar{display:flex;height:12px;background:var(--line);overflow:hidden}
+.vote-tracker-bar > span{display:block;height:100%}
+.vote-tracker-legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--ink-700)}
+.vote-tracker-legend li{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-latin)}
+.vote-tracker-legend i{width:10px;height:10px;display:inline-block}
+.vote-tracker-legend i.is-rest{background:var(--line)}
+.vote-tracker-legend strong{color:var(--ink-900)}
+/* party logo before party name */
+/* seat page: rating (left) + vote (right) */
+.seat-comments-inline{margin-top:20px}
+.entity-link{color:inherit!important;text-decoration:none!important;font:inherit}
+.entity-link:hover,.entity-link:focus-visible{color:var(--khabar-600,#B71C1C)!important;text-decoration:underline!important;text-underline-offset:3px}
+.my-seat-date{margin:16px 0}
+.my-seat-vote-tracker{margin:16px 0 0}
+.landing-page>*+:is(section,aside,.section){border-top:1px solid var(--line)}
+.seat-opinion-pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch}
+.seat-opinion-pair>*{margin:0!important;border-radius:0}
+.seat-rating-box{padding:20px;display:flex;flex-direction:column;gap:14px}
+.seat-rating-box h3{margin:0;font-size:20px}
+.seat-rating-summary{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 24px 20px;border:1px solid transparent;width:100%}
+.seat-rating-summary:hover{border-color:var(--khabar-600,#B71C1C)}
+.seat-rating-summary:focus-visible{outline:2px solid var(--khabar-600,#B71C1C);outline-offset:2px}
+.seat-rating-summary .rating-gauge-wrap{position:relative}
+.seat-rating-meta{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.seat-rating-meta .rating-badge{margin-top:12px}
+.seat-rating-meta p{margin:0;font-size:16px!important;color:var(--ink-600,#555)}
+.seat-rating-toggle{display:inline-flex;align-items:center;gap:4px;color:var(--khabar-600,#B71C1C);font-weight:600;font-size:14px}
+.seat-rating-toggle svg{transition:transform .2s}
+.seat-rating-summary[aria-expanded="true"] .seat-rating-toggle svg{transform:rotate(180deg)}
+.seat-rating-summary .when-open,.seat-rating-summary[aria-expanded="true"] .when-closed{display:none}
+.seat-rating-summary[aria-expanded="true"] .when-open{display:inline}
+.seat-rating-breakup-panel{margin:0 0 20px;scroll-margin-top:120px}
+.seat-rating-breakup-panel[hidden]{display:none}
+.seat-rating-breakup{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:1px!important;margin:0!important;padding:1px!important;list-style:none;background:var(--line)}
+#community .seat-rating-breakup .rating-card{grid-template-columns:minmax(0,1fr) 48px!important;grid-template-rows:auto auto;align-items:start!important;border:0;border-radius:0;margin:0;padding:12px!important;gap:10px!important;background:var(--card)}
+.seat-rating-breakup .rating-card-icon{display:grid!important;grid-column:1;grid-row:1;width:32px!important;height:32px!important;border-radius:0}
+.seat-rating-breakup .rating-card-icon svg{width:18px;height:18px}
+.seat-rating-breakup .rating-card-body{grid-column:1/-1;grid-row:2}
+.seat-rating-breakup .rating-ring-wrap{grid-column:2;grid-row:1;align-self:start}
+.seat-rating-breakup .rating-card-body p{font-size:13px!important}
+.seat-rating-breakup .rating-card-icon svg{width:16px;height:16px}
+.seat-rating-breakup .rating-card-body h4{font-size:15px;margin:0}
+.seat-rating-breakup .rating-card-body p{margin:2px 0 4px}
+.seat-rating-breakup .rating-ring-wrap,.seat-rating-breakup .rating-ring-wrap svg{width:48px;height:48px}
+.seat-opinion-pair>:nth-child(2){border:1px solid var(--line,#E5E5E5);padding:20px;background:#fff}
+.seat-rating-cta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:auto}
+.seat-rating-cta .primary{width:160px;height:44px;padding:8px 13px;font-size:14px}
+.seat-opinion-pair>:nth-child(2){display:flex;flex-direction:column}
+.seat-rating-cta .rate-hint{margin:0}
+.seat-rating-cta{align-items:stretch!important}
+.cta-with-count{display:flex!important;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
+.cta-with-count .primary{flex:0 1 160px;min-width:110px}
+.cta-count{text-align:right;white-space:nowrap}
+.cta-count{font-size:14px;color:var(--ink-500)}
+.cta-count strong{color:var(--ink-900);font-family:var(--font-latin)}
+.seat-opinion-pair .poll-actions{margin-top:auto}
+.seat-opinion-pair .party-poll form{display:flex;flex-direction:column;height:100%}
+@media(max-width:900px){.seat-opinion-pair{grid-template-columns:1fr}.seat-rating-breakup{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory}.seat-rating-breakup .rating-card{flex:0 0 200px;scroll-snap-align:start}}
+
+.party-with-logo{display:flex!important;align-items:center;gap:6px;margin-top:4px;width:100%}
+.party-with-logo .party-logo,.party-with-logo .seat-party-tile{flex:0 0 20px;width:20px;height:20px;border:0;border-radius:0;background:transparent;font-size:8px}
+.party-with-logo .party-logo img{padding:0}
+.party-with-logo .party-logo-fallback{font-size:12px}
+/* seat preview: phase + date */
+.side .preview-date.preview-poll{display:flex;align-items:center;gap:12px;padding:10px 12px}
+.preview-poll > svg{flex:none;color:var(--khabar-600);width:22px;height:22px}
+.preview-poll > div{display:grid;gap:2px}
+.preview-poll-label{font-size:13px;font-weight:600;color:var(--ink-500)}
+.preview-poll strong{font-size:17px;color:var(--ink-900)}
+.preview-poll small{font-size:12px;color:var(--ink-500)}
 /* primary CTAs: black */
 .primary,a.primary,button.primary,.side .primary,.rate-widget-cta,.party-poll form .poll-actions .primary{background:var(--ink-900);border-color:var(--ink-900);color:var(--card)}
 .primary:hover,a.primary:hover,button.primary:hover,.side .primary:hover{background:var(--ink-700);border-color:var(--ink-700);color:var(--card)}
