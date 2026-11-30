@@ -1921,10 +1921,11 @@ h1,h2,h3,.section-title,.stat b,.snapshot-grid .stat b,.party-seat-count,.seat-s
 .vote-tracker-legend strong{color:var(--ink-900)}
 /* party logo before party name */
 /* seat page: rating (left) + vote (right) */
+''' + open('/sessions/dreamy-friendly-cannon/mnt/outputs/build/cf_flow.css',encoding='utf-8').read() + '''
 /* rating dialog stepper */
 dialog.center:has([data-rating-form])[open]{position:fixed!important;inset:0!important;margin:auto!important;width:min(640px,calc(100% - 32px))!important;height:fit-content!important;max-height:calc(100dvh - 32px)!important;padding:28px 32px!important;border:0!important;border-radius:20px!important;box-shadow:0 24px 64px rgba(15,26,46,.22)!important}
 dialog.center:has([data-rating-form]) .dialoghead{align-items:center}
-dialog.center:has([data-rating-form]) .dialoghead h2{font-size:22px;margin:0}
+dialog.center:has([data-rating-form]) .dialoghead h2{font-size:28px;line-height:1.3;margin:0}
 dialog.center:has([data-rating-form]) .rating-close{width:40px;height:40px;border-radius:50%;border:0;background:var(--surface-raised,#F3F3F1);display:grid;place-items:center;color:var(--ink-900);padding:0}
 dialog.center:has([data-rating-form]) .rating-close:hover{background:var(--line)}
 dialog.center:has([data-rating-form]) .dialog-body{display:block!important;margin-top:20px!important}
@@ -1933,6 +1934,20 @@ dialog.center:has([data-rating-form]) [data-rating-questions],dialog.center:has(
 .rq-stars .rq-star{border:0!important;background:none!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;font-size:inherit!important;outline:none}
 .rq-card{min-width:0}
 .rq-progress{display:grid;gap:10px;margin:0 0 20px}
+.rq-mla{display:flex;align-items:center;gap:14px;padding:12px 16px;margin:0 0 20px;background:var(--paper,#FAFAF8);border:1px solid var(--line);border-radius:14px}
+.rq-mla{justify-content:flex-start!important}
+.rq-mla>.candidate-portrait{display:block;width:56px!important;height:56px!important;min-width:56px;max-width:56px;flex:0 0 56px!important;border-radius:50%!important;margin:0!important}
+.rq-mla>div{flex:1 1 auto}
+.rq-mla>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rq-mla-label{font-size:14px;color:var(--ink-500)}
+.rq-mla strong{font-size:18px;color:var(--ink-900)}
+.rq-mla-party{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--ink-700)}
+.rq-mla-party .party-logo,.rq-mla-party .seat-party-tile{flex:0 0 20px;width:20px;height:20px;border:0;border-radius:0;background:transparent;font-size:8px}
+.rq-mla-share{margin:0!important;margin-left:auto!important;text-align:right;display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto}
+.rq-mla-share strong{font-size:28px;line-height:1.1;color:var(--ink-900);font-family:var(--font-latin)}
+.rq-mla-share span{font-size:13px;color:var(--ink-500);white-space:nowrap}
+@media(max-width:560px){.rq-mla{padding:12px!important;gap:10px!important}.rq-mla>.candidate-portrait{width:44px!important;height:44px!important;min-width:44px;max-width:44px;flex-basis:44px!important}.rq-mla-share strong{font-size:22px}.rq-mla-share span{font-size:12px}.rq-yr{display:none}.rq-mla strong{font-size:16px}.rq-mla-party{font-size:13px}}
+.rq-mla-party .party-logo img{padding:0;width:100%;height:100%;object-fit:contain}
 .rq-progress-text{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .rq-progress-text strong{font-size:16px;color:var(--khabar-600)}
 .rq-progress-text span{font-size:14px;color:var(--ink-500)}
@@ -1963,7 +1978,7 @@ dialog.center:has([data-rating-form]) [data-rating-questions],dialog.center:has(
 dialog.center:has([data-rating-form]) .public-feedback-form{border:1px solid var(--line);border-radius:14px;padding:24px}
 dialog.center:has([data-rating-form]) .public-feedback-form input{border-radius:8px}
 dialog.center:has([data-rating-form]) .public-feedback-actions .primary{border-radius:8px;min-width:150px;height:44px}
-@media(max-width:560px){dialog.center:has([data-rating-form])[open]{padding:20px 16px!important;border-radius:16px!important}.rq-card{padding:16px}.rq-star-box{width:48px;height:48px}.rq-star-label{font-size:11px;white-space:nowrap}.rq-stars{gap:4px!important}.rq-actions button{min-width:0;flex:1}.rq-card h3{font-size:19px}}
+@media(max-width:560px){dialog.center:has([data-rating-form]) .dialoghead h2{font-size:22px}dialog.center:has([data-rating-form])[open]{padding:20px 16px!important;border-radius:16px!important}.rq-card{padding:16px}.rq-star-box{width:48px;height:48px}.rq-star-label{font-size:11px;white-space:nowrap}.rq-stars{gap:4px!important}.rq-actions button{min-width:0;flex:1}.rq-card h3{font-size:19px}}
 .seat-comments-inline{margin-top:20px}
 .entity-link{color:inherit!important;text-decoration:none!important;font:inherit}
 .entity-link:hover,.entity-link:focus-visible{color:var(--khabar-600,#B71C1C)!important;text-decoration:underline!important;text-underline-offset:3px}
@@ -2039,7 +2054,8 @@ _rq = [
    <span data-rating-progress></span>
    <progress aria-label="बुनियादी सुविधाओं की रेटिंग के पूरे हुए सवाल" data-rating-progress-bar max="${ratingQuestions.length}" value="0"></progress>
   </div>""",
-"""  <div class="rating-progress rq-progress">
+"""  ${seat.index!=null?(()=>{const smp=constituencySample(state,seat),m=smp.incumbent;return m?`<div class="rq-mla">${portrait(m)}<div><span class="rq-mla-label">मौजूदा विधायक</span><strong>${esc(m.name)}</strong><span class="rq-mla-party">${seatPartyTile(m.party)}${esc(m.party.name)}</span></div><p class="rq-mla-share"><strong>${smp.incumbentShare}%</strong><span>वोट शेयर<span class="rq-yr"> · 2022</span></span></p></div>`:'';})():''}
+  <div class="rating-progress rq-progress">
    <div class="rq-progress-text" data-rating-progress></div>
    <progress class="sr" aria-label="बुनियादी सुविधाओं की रेटिंग के पूरे हुए सवाल" data-rating-progress-bar max="${ratingQuestions.length}" value="0"></progress>
    <div class="rq-segments" data-rating-segments aria-hidden="true"></div>
@@ -2100,6 +2116,45 @@ js = js[:_sq_a] + r""" const rqStar='<svg viewBox="0 0 24 24" width="26" height=
  });
 
 """ + js[_sq_b:]
+
+# ---- comment flow: name/location -> login -> OTP (see cf_flow.js / cf_flow.css) ----
+_cfdir='/sessions/dreamy-friendly-cannon/mnt/outputs/build/'
+js += '\n' + open(_cfdir+'cf_flow.js',encoding='utf-8').read()
+_cf = [
+("""   if(!text){field.focus();live.textContent='पोस्ट करने से पहले टिप्पणी लिखें।';return;}
+   savePublicFeedback(state,{id:'pf-'+Date.now(),name:'आप',location:state.name,feedback:text,likes:0,dislikes:0});
+   const track=main.querySelector('#public-feedback-track');
+   if(track){track.innerHTML=publicFeedbackCards(state);track.scrollLeft=0;}
+   field.value='';
+   live.textContent='आपकी टिप्पणी पोस्ट हो गई।';
+   return;""",
+"""   if(!text){field.focus();live.textContent='पोस्ट करने से पहले टिप्पणी लिखें।';return;}
+   openCommentFlow(state,null,text,({name,location})=>{
+    savePublicFeedback(state,{id:'pf-'+Date.now(),name,location,feedback:text,likes:0,dislikes:0});
+    const track=main.querySelector('#public-feedback-track');
+    if(track){track.innerHTML=publicFeedbackCards(state);track.scrollLeft=0;}
+    field.value='';
+   });
+   return;"""),
+("""   const comments=seatActivity(r.state,x).comments||[];
+   const comment={id:'local-'+Date.now(),name:'आप',body,likes:0,dislikes:0};
+   saveSeatActivity(r.state,x,{comments:[comment,...comments]});
+   refreshCommunity(r.state,x,`[data-comment-id="${comment.id}"]`,false);
+   live.textContent='आपकी टिप्पणी पोस्ट हो गई।';
+   return;""",
+"""   openCommentFlow(r.state,x,body,({name,location})=>{
+    const comments=seatActivity(r.state,x).comments||[];
+    const comment={id:'local-'+Date.now(),name,location,body,likes:0,dislikes:0};
+    saveSeatActivity(r.state,x,{comments:[comment,...comments]});
+    refreshCommunity(r.state,x,`[data-comment-id="${comment.id}"]`,false);
+   });
+   return;"""),
+("<span><strong>${esc(c.name)}</strong><span>${esc(x.name)}</span></span></figcaption>",
+ "<span><strong>${esc(c.name)}</strong><span>${esc(c.location||x.name)}</span></span></figcaption>"),
+]
+for en, hi in _cf:
+    if en not in js: print('MISSING CF', en[:60])
+    js = js.replace(en, hi, 1)
 
 import os
 GRAY = '' if os.environ.get('NO_GRAY') else (open('/sessions/dreamy-friendly-cannon/mnt/outputs/build/gray_bump.css').read() if os.path.exists('/sessions/dreamy-friendly-cannon/mnt/outputs/build/gray_bump.css') else '')
